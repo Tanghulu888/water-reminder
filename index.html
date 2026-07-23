@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0284c7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="喝水提醒">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<title>💧 每日喝水提醒</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 50%, #7dd3fc 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+  }
+
+  .container {
+    background: white;
+    border-radius: 32px;
+    padding: 40px 32px;
+    max-width: 420px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(14, 165, 233, 0.25);
+    text-align: center;
+  }
+
+  h1 {
+    font-size: 28px;
+    color: #0c4a6e;
+    margin-bottom: 8px;
+  }
+
+  .subtitle {
+    color: #64748b;
+    font-size: 14px;
+    margin-bottom: 32px;
+  }
+
+  /* 水瓶可视化 */
+  .bottle-wrapper {
+    position: relative;
+    width: 120px;
+    height: 180px;
+    margin: 0 auto 24px;
+  }
+
+  .bottle {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border: 4px solid #38bdf8;
+    border-radius: 16px 16px 28px 28px;
+    overflow: hidden;
+    background: #f0f9ff;
+  }
+
+  .bottle-neck {
+    position: absolute;
+    top: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 40px;
+    height: 24px;
+    border: 4px solid #38bdf8;
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    background: #f0f9ff;
+    z-index: 1;
+  }
+
+  .water-fill {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+    transition: height 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    border-radius: 0 0 24px 24px;
+  }
+
+  .water-fill::before {
+    content: '';
+    position: absolute;
+    top: -8px;
+    left: 0;
+    right: 0;
+    height: 12px;
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    animation: wave 2s ease-in-out infinite;
+  }
+
+  @keyframes wave {
+    0%, 100% { transform: translateY(0); opacity: 0.5; }
+    50% { transform: translateY(-4px); opacity: 0.8; }
+  }
+
+  /* 进度文字 */
+  .progress-info {
+    margin-bottom: 28px;
+  }
+
+  .glasses-count {
+    font-size: 48px;
+    font-weight: 800;
+    color: #0369a1;
+    line-height: 1;
+  }
+
+  .glasses-label {
+    font-size: 14px;
+    color: #64748b;
+    margin-top: 4px;
+  }
+
+  .goal-text {
+    font-size: 13px;
+    color: #94a3b8;
+    margin-top: 2px;
+  }
+
+  /* 进度条 */
+  .progress-bar {
+    width: 100%;
+    height: 10px;
+    background: #e2e8f0;
+    border-radius: 5px;
+    overflow: hidden;
+    margin-bottom: 32px;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #38bdf8, #0284c7);
+    border-radius: 5px;
+    transition: width 0.5s ease;
+  }
+
+  /* 加号按钮 */
+  .add-button {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #38bdf8, #0284c7);
+    border: none;
+    color: white;
+    font-size: 36px;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(2, 132, 199, 0.4);
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 24px;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .add-button:hover {
+    transform: scale(1.08);
+    box-shadow: 0 12px 32px rgba(2, 132, 199, 0.55);
+  }
+
+  .add-button:active {
+    transform: scale(0.95);
+    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+    transition: all 0.1s ease;
+  }
+
+  .add-button.pulse {
+    animation: pulse 0.4s ease;
+  }
+
+  @keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+    100% { transform: scale(1); }
+  }
+
+  /* 操作行 */
+  .actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 10px 20px;
+    border-radius: 24px;
+    border: 2px solid #e2e8f0;
+    background: white;
+    color: #475569;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-weight: 500;
+  }
+
+  .btn:hover {
+    border-color: #38bdf8;
+    color: #0369a1;
+    background: #f0f9ff;
+  }
+
+  .btn.danger {
+    border-color: #fecaca;
+    color: #dc2626;
+  }
+
+  .btn.danger:hover {
+    background: #fef2f2;
+    border-color: #f87171;
+  }
+
+  /* 喝水记录列表 */
+  .history-section {
+    margin-top: 28px;
+    text-align: left;
+  }
+
+  .history-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #64748b;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .history-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 220px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .history-list::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  .history-list::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 2px;
+  }
+
+  .history-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #f0f9ff;
+    border-radius: 12px;
+    padding: 10px 14px;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-12px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .history-item-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .history-icon {
+    font-size: 20px;
+  }
+
+  .history-time {
+    font-size: 15px;
+    font-weight: 600;
+    color: #0c4a6e;
+  }
+
+  .history-relative {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-left: 6px;
+  }
+
+  .history-delete {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+  }
+
+  .history-delete:hover {
+    background: #fef2f2;
+    color: #dc2626;
+  }
+
+  .history-empty {
+    text-align: center;
+    color: #cbd5e1;
+    font-size: 13px;
+    padding: 16px 0;
+  }
+
+  /* Toast 提示 */
+  .toast {
+    position: fixed;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-120px);
+    background: #0c4a6e;
+    color: white;
+    padding: 12px 24px;
+    border-radius: 24px;
+    font-size: 15px;
+    font-weight: 500;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 100;
+    pointer-events: none;
+  }
+
+  .toast.show {
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .toast.celebrate {
+    background: linear-gradient(135deg, #0284c7, #0369a1);
+    font-size: 18px;
+    padding: 16px 32px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>💧 喝水提醒</h1>
+  <p class="subtitle">每天 8 杯水，健康每一天</p>
+
+  <!-- 水瓶可视化 -->
+  <div class="bottle-wrapper">
+    <div class="bottle-neck"></div>
+    <div class="bottle">
+      <div class="water-fill" id="waterFill" style="height: 0%"></div>
+    </div>
+  </div>
+
+  <!-- 进度 -->
+  <div class="progress-info">
+    <div class="glasses-count" id="glassesCount">0</div>
+    <div class="glasses-label">杯</div>
+    <div class="goal-text">目标：8 杯/天</div>
+  </div>
+
+  <!-- 进度条 -->
+  <div class="progress-bar">
+    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+  </div>
+
+  <!-- 加号按钮 -->
+  <button class="add-button" id="addButton" title="喝一杯水">+</button>
+
+  <!-- 操作按钮 -->
+  <div class="actions">
+    <button class="btn" id="resetButton">🔄 重新开始</button>
+    <button class="btn" id="reminderToggle">🔔 开启提醒</button>
+  </div>
+
+  <!-- 喝水记录 -->
+  <div class="history-section">
+    <div class="history-title">📋 今日喝水记录</div>
+    <ul class="history-list" id="historyList"></ul>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  (function() {
+    const STORAGE_KEY = 'water-tracker-data';
+    const DAILY_GOAL = 8;
+
+    // 获取今天的日期字符串
+    function getToday() {
+      return new Date().toISOString().split('T')[0];
+    }
+
+    // 读取数据
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const data = raw ? JSON.parse(raw) : { date: getToday(), timestamps: [] };
+        // 如果日期不是今天，重置
+        if (data.date !== getToday()) {
+          return { date: getToday(), timestamps: [] };
+        }
+        // 兼容旧数据格式 { date, count } → 转换为新格式
+        if (data.timestamps === undefined && typeof data.count === 'number') {
+          const ts = [];
+          const now = Date.now();
+          // 将旧 count 分散到当天早些时候
+          for (let i = 0; i < data.count; i++) {
+            ts.push(new Date(now - (data.count - i) * 45 * 60 * 1000).toISOString());
+          }
+          return { date: data.date, timestamps: ts };
+        }
+        return data;
+      } catch {
+        return { date: getToday(), timestamps: [] };
+      }
+    }
+
+    // 保存数据
+    function saveData(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    // 格式化相对时间
+    function relativeTime(isoStr) {
+      const now = Date.now();
+      const then = new Date(isoStr).getTime();
+      const diffMin = Math.floor((now - then) / 60000);
+
+      if (diffMin < 1) return '刚刚';
+      if (diffMin < 60) return `${diffMin} 分钟前`;
+      const diffHr = Math.floor(diffMin / 60);
+      if (diffHr < 24) return `${diffHr} 小时前`;
+      return '';
+    }
+
+    // DOM 元素
+    const waterFill = document.getElementById('waterFill');
+    const progressFill = document.getElementById('progressFill');
+    const glassesCount = document.getElementById('glassesCount');
+    const addButton = document.getElementById('addButton');
+    const resetButton = document.getElementById('resetButton');
+    const reminderToggle = document.getElementById('reminderToggle');
+    const historyList = document.getElementById('historyList');
+    const toast = document.getElementById('toast');
+
+    let data = loadData();
+    let reminderInterval = null;
+    let reminderEnabled = false;
+
+    // 渲染喝水记录列表
+    function renderHistory() {
+      historyList.innerHTML = '';
+
+      if (data.timestamps.length === 0) {
+        historyList.innerHTML = '<div class="history-empty">今天还没有喝水记录，点 + 开始吧</div>';
+        return;
+      }
+
+      // 按时间倒序排列（最新的在最上面）
+      const sorted = [...data.timestamps].reverse();
+
+      sorted.forEach(function(ts, index) {
+        const d = new Date(ts);
+        const timeStr = d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+        const relStr = relativeTime(ts);
+
+        const li = document.createElement('li');
+        li.className = 'history-item';
+        li.innerHTML =
+          '<div class="history-item-left">' +
+            '<span class="history-icon">💧</span>' +
+            '<span class="history-time">' + timeStr + '</span>' +
+            (relStr ? '<span class="history-relative">' + relStr + '</span>' : '') +
+          '</div>' +
+          '<button class="history-delete" data-index="' + (sorted.length - 1 - index) + '" title="撤销这杯">✕</button>';
+
+        historyList.appendChild(li);
+      });
+
+      // 绑定删除事件
+      historyList.querySelectorAll('.history-delete').forEach(function(btn) {
+        btn.addEventListener('click', function(e) {
+          e.stopPropagation();
+          const idx = parseInt(btn.getAttribute('data-index'), 10);
+          removeGlass(idx);
+        });
+      });
+    }
+
+    // 更新 UI
+    function updateUI() {
+      const count = data.timestamps.length;
+      const pct = (count / DAILY_GOAL) * 100;
+      waterFill.style.height = pct + '%';
+      progressFill.style.width = pct + '%';
+      glassesCount.textContent = count;
+
+      // 数字颜色
+      if (count >= DAILY_GOAL) {
+        glassesCount.style.color = '#059669';
+      } else {
+        glassesCount.style.color = '#0369a1';
+      }
+
+      renderHistory();
+    }
+
+    // Toast 提示
+    let toastTimer;
+    function showToast(message, celebrate) {
+      celebrate = celebrate || false;
+      clearTimeout(toastTimer);
+      toast.textContent = message;
+      toast.className = 'toast' + (celebrate ? ' celebrate' : '');
+      // 强制回流后添加 show
+      void toast.offsetWidth;
+      toast.classList.add('show');
+      toastTimer = setTimeout(function() {
+        toast.classList.remove('show');
+      }, 2500);
+    }
+
+    // 添加一杯水
+    function addGlass() {
+      data.timestamps.push(new Date().toISOString());
+      saveData(data);
+      updateUI();
+
+      // 按钮脉冲动画
+      addButton.classList.remove('pulse');
+      void addButton.offsetWidth;
+      addButton.classList.add('pulse');
+
+      // 提示信息
+      var count = data.timestamps.length;
+      if (count >= DAILY_GOAL) {
+        showToast('🎉 太棒了！今日目标达成！', true);
+      } else {
+        var remaining = DAILY_GOAL - count;
+        showToast('已喝 ' + count + ' 杯，还差 ' + remaining + ' 杯 💪');
+      }
+    }
+
+    // 撤销一杯水
+    function removeGlass(index) {
+      if (index < 0 || index >= data.timestamps.length) return;
+      data.timestamps.splice(index, 1);
+      saveData(data);
+      updateUI();
+      showToast('已撤销一杯');
+    }
+
+    // 重置
+    function reset() {
+      data.timestamps = [];
+      data.date = getToday();
+      saveData(data);
+      updateUI();
+      showToast('已重置，从零开始！');
+    }
+
+    // 切换提醒
+    function toggleReminder() {
+      if (reminderEnabled) {
+        stopReminder();
+      } else {
+        startReminder();
+      }
+    }
+
+    function startReminder() {
+      reminderEnabled = true;
+      reminderToggle.textContent = '🔔 关闭提醒';
+      reminderToggle.classList.add('active');
+
+      // 检查是否需要通知权限
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+      }
+
+      // 每 45 分钟提醒一次
+      reminderInterval = setInterval(function() {
+        var count = data.timestamps.length;
+        if (count < DAILY_GOAL) {
+          // 浏览器通知
+          if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification('💧 该喝水了！', {
+              body: '今天已喝 ' + count + '/' + DAILY_GOAL + ' 杯，还有 ' + (DAILY_GOAL - count) + ' 杯待完成',
+              icon: '💧',
+              tag: 'water-reminder',
+            });
+          }
+          showToast('⏰ 该喝水啦！');
+        }
+      }, 45 * 60 * 1000);
+
+      showToast('🔔 已开启提醒，每 45 分钟提醒一次');
+    }
+
+    function stopReminder() {
+      reminderEnabled = false;
+      reminderToggle.textContent = '🔔 开启提醒';
+      reminderToggle.classList.remove('active');
+      clearInterval(reminderInterval);
+      reminderInterval = null;
+      showToast('提醒已关闭');
+    }
+
+    // 事件绑定
+    addButton.addEventListener('click', addGlass);
+    resetButton.addEventListener('click', reset);
+    reminderToggle.addEventListener('click', toggleReminder);
+
+    // 键盘快捷键：空格键喝水
+    document.addEventListener('keydown', function(e) {
+      if (e.code === 'Space' && e.target === document.body) {
+        e.preventDefault();
+        addGlass();
+      }
+    });
+
+    // 初始化
+    updateUI();
+
+    // 如果今天已完成目标，显示庆祝
+    if (data.timestamps.length >= DAILY_GOAL) {
+      showToast('🎉 今日目标已完成！', true);
+    }
+
+    // 页面可见性变化时刷新数据（处理跨标签页更新）
+    document.addEventListener('visibilitychange', function() {
+      if (!document.hidden) {
+        data = loadData();
+        updateUI();
+      }
+    });
+
+    console.log('💧 喝水提醒已就绪');
+    console.log('  - 点击 + 按钮记录喝水');
+    console.log('  - 按空格键快速记录');
+    console.log('  - 开启提醒每 45 分钟通知一次');
+    console.log('  - 每次喝水时间都会被记录');
+    console.log('  - 数据保存在浏览器本地存储中');
+
+    // 注册 Service Worker（PWA 离线支持）
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js')
+        .then(function(reg) {
+          console.log('✅ Service Worker 已注册:', reg.scope);
+        })
+        .catch(function(err) {
+          console.log('⚠️ Service Worker 注册失败:', err);
+        });
+    }
+  })();
+</script>
+
+</body>
+</html>
